@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Which Tetris Openers Allow a Perfect Clear?</title>
+  <style>
+    :root { --navy:#14213d; --ink:#1a1a1a; --bg:#f6f7fb; --card:#fff; --line:#d5d9e5; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, sans-serif; line-height:1.65; color:var(--ink); background:var(--bg); }
+    header { background:var(--navy); color:#fff; padding:2.5rem 1rem; text-align:center; }
+    header h1 { margin:.2rem 0; font-size:2rem; }
+    header p { max-width:40rem; margin:.5rem auto 0; color:#d6dcf0; }
+    nav { background:#0d1730; text-align:center; padding:.6rem; }
+    nav a { color:#fff; margin:0 .7rem; font-weight:600; }
+    main { max-width:56rem; margin:0 auto; padding:1rem; }
+    section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1.2rem 1.4rem; margin:1.2rem 0; }
+    h2 { color:var(--navy); margin-top:0; }
+    a { color:#1b4fd8; }
+    img { max-width:100%; height:auto; }
+    figure { margin:1rem 0; } figcaption { font-size:.9rem; color:#444; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:1rem; margin:1.2rem 0; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem; text-align:center; }
+    .card .big { font-size:2.4rem; font-weight:800; color:var(--navy); line-height:1.1; }
+    /* Tetris piece blocks. Each colour has a text colour chosen for contrast. */
+    .pc { display:inline-block; min-width:1.9rem; padding:.1rem .4rem; border-radius:6px; font-weight:800; text-align:center; border:2px solid rgba(0,0,0,.25); }
+    .pc-I{background:#4dd0e1;color:#111} .pc-O{background:#ffd54f;color:#111} .pc-T{background:#8e24aa;color:#fff}
+    .pc-S{background:#66bb6a;color:#111} .pc-Z{background:#d32f2f;color:#fff} .pc-J{background:#1e5bd8;color:#fff} .pc-L{background:#fb8c00;color:#111}
+    .scroll { overflow-x:auto; }
+    table.grid { border-collapse:collapse; margin:.8rem 0; }
+    table.grid th, table.grid td { border:1px solid #bbb; padding:.35rem .6rem; text-align:center; min-width:3.4rem; }
+    .qa { border-left:5px solid #1b4fd8; padding:.1rem 1rem; margin:1rem 0; background:#f1f5ff; border-radius:0 8px 8px 0; }
+    .qa h3 { margin:.5rem 0 .2rem; font-size:1.05rem; }
+    .checker select { font-size:1.1rem; padding:.4rem; margin:.2rem; }
+    .checker button { font-size:1.1rem; padding:.45rem 1.1rem; background:var(--navy); color:#fff; border:0; border-radius:8px; cursor:pointer; }
+    .yes { background:#e2f6e5; border:2px solid #2e7d32; padding:.8rem 1rem; border-radius:8px; margin-top:1rem; }
+    .no  { background:#fde8e8; border:2px solid #c62828; padding:.8rem 1rem; border-radius:8px; margin-top:1rem; }
+    .warn { background:#fff6dd; border:2px solid #b58900; padding:.8rem 1rem; border-radius:8px; margin-top:1rem; }
+    footer { text-align:center; padding:1.5rem; color:#555; font-size:.9rem; }
+    .seq { display:flex; flex-wrap:wrap; gap:1rem; align-items:flex-end; margin:1rem 0; }
+    .slot { text-align:center; background:#14213d; padding:.7rem .9rem; border-radius:10px; }
+    .slot .num { color:#d6dcf0; font-size:.85rem; margin-bottom:.3rem; }
+    .shape { width:5.5rem; height:2.75rem; stroke:rgba(0,0,0,.4); stroke-width:.07; }
+    .sh-I{fill:#4dd0e1} .sh-O{fill:#ffd54f} .sh-T{fill:#8e24aa} .sh-S{fill:#66bb6a}
+    .sh-Z{fill:#d32f2f} .sh-J{fill:#1e5bd8} .sh-L{fill:#fb8c00}
+  </style>
+</head>
+<body>
+{% macro pc(p) %}<span class="pc pc-{{ p }}">{{ p }}</span>{% endmacro %}
+{% macro shape(p) %}
+{% set cells = {
+  'I': [[0,0],[0,1],[0,2],[0,3]],
+  'O': [[0,1],[0,2],[1,1],[1,2]],
+  'T': [[0,1],[1,0],[1,1],[1,2]],
+  'S': [[0,1],[0,2],[1,0],[1,1]],
+  'Z': [[0,0],[0,1],[1,1],[1,2]],
+  'J': [[0,0],[1,0],[1,1],[1,2]],
+  'L': [[0,2],[1,0],[1,1],[1,2]] } %}
+<svg class="shape sh-{{ p }}" viewBox="0 0 4 2" role="img" aria-label="{{ p }} piece">
+  {% for c in cells[p] %}<rect x="{{ c[1] }}" y="{{ c[0] }}" width="1" height="1" rx="0.12"/>{% endfor %}
+</svg>
+{% endmacro %}
+
+<header>
+  <h1>Which Tetris Openers Allow a Perfect Clear?</h1>
+  <p>I analyzed all 840 possible four-piece openings from the second bag of seven pieces to see which ones can clear the whole board.</p>
+</header>
+<nav aria-label="Page sections">
+  <a href="#findings">Findings</a><a href="#data">Data</a><a href="#stats">Statistics</a>
+  <a href="#model">Model</a><a href="#conclusions">Conclusions</a><a href="#checker">Try it</a>
+</nav>
+
+<main>
+  <section id="findings">
+    <h2>The short version</h2>
+    <div class="cards">
+      <div class="card"><div class="big">{{ "%.1f"|format(wins / total * 100) }}%</div>of the {{ total }} openers can produce a Perfect Clear</div>
+      <div class="card"><div class="big">98%</div>success when a {{ pc('T') }} is the 1st or 2nd piece</div>
+      <div class="card"><div class="big">45%</div>success when the first two pieces are {{ pc('O') }} and {{ pc('Z') }}</div>
+    </div>
+    <p><strong>Main takeaway:</strong> a piece's success rate depends far more on <em>which pieces it is paired with</em> than on the piece alone. A simple decision tree could only barely beat guessing, so these patterns are real but not easy for a basic model to learn.</p>
+  </section>
+
+  <section id="intro">
+    <h2>What is a Perfect Clear?</h2>
+    <p>In Tetris, a <strong>Perfect Clear</strong> means clearing every block off the board. Tetris pieces come in <strong>bags of seven</strong> (I, J, L, O, S, T, Z), shuffled randomly, and each piece appears once per bag. A well-known opener lets players aim for a Perfect Clear using the first bag plus the first few pieces of the second bag. Whether it works depends on which pieces show up, and in what order. This project asks which orders work.</p>
+  </section>
+
+  <section id="data">
+    <h2>The dataset</h2>
+    <p>I built the dataset from the <a href="https://swng.github.io/ttpc/">TETRIS Perfect Clear Challenge</a>. It has <strong>{{ total }} rows</strong>, one for every ordered sequence of four different pieces (7 × 6 × 5 × 4). Columns <code>piece_1</code> to <code>piece_4</code> are the pieces, and <code>success</code> is 1 if the sequence can produce a Perfect Clear. {{ wins }} sequences succeed and {{ total - wins }} do not. Every piece appears exactly 120 times in each position, so the comparisons below are fair.</p>
+    <h3>Project questions</h3>
+    <ol>
+      <li>What proportion of possible opening sequences allow a Perfect Clear?</li>
+      <li>Which piece types and positions are most associated with success?</li>
+      <li>Are certain combinations of pieces more likely to succeed?</li>
+      <li>Can a decision tree predict success from piece order?</li>
+    </ol>
+  </section>
+
+  <section id="stats">
+    <h2>Descriptive statistics</h2>
+    <p>All variables are categories, so I use counts and success rates (percent of sequences that succeed).</p>
+    <figure>
+      <img src="/docs/figures/success_counts.png" alt="Bar chart: 711 sequences allow a Perfect Clear and 129 do not.">
+      <figcaption>Most openers work: {{ wins }} of {{ total }}.</figcaption>
+    </figure>
+
+    <h3>Success rate by piece and position</h3>
+    <p>Greener means higher success. Read across a row to see how one piece does in each position.</p>
+    <div class="scroll"><table class="grid">
+      <caption class="sr">Success rate in percent for each piece in each position</caption>
+      <thead><tr><th scope="col">Piece</th><th scope="col">1st</th><th scope="col">2nd</th><th scope="col">3rd</th><th scope="col">4th</th></tr></thead>
+      <tbody>{% for row in position_rows %}
+        <tr><th scope="row">{{ pc(row.piece) }}</th>
+        {% for c in row.cells %}<td style="background:{{ c.color }}">{{ "%.1f"|format(c.rate) }}%</td>{% endfor %}</tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <p>{{ pc('T') }} is the best piece early (95&ndash;98% in positions 1&ndash;3) but the <em>worst</em> in position 4 (75%). The same piece helps early and hurts late.</p>
+    <figure>
+      <img src="/docs/figures/success_rate_by_piece_position.png" alt="Grouped bar chart of success rate for each piece at each position. T is highest in positions 1 to 3 and lowest in position 4.">
+    </figure>
+
+    <h3>The first two pieces together</h3>
+    <p>Each cell is the success rate for that pair of first and second pieces (order doesn't matter). Each pair covers only 20 sequences, so rates move in 5% steps.</p>
+    <div class="scroll"><table class="grid">
+      <caption class="sr">Success rate in percent for each pair of first and second pieces</caption>
+      <thead><tr><th scope="col">1st \ 2nd</th>{% for p in pieces %}<th scope="col">{{ pc(p) }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in pair_rows %}
+        <tr><th scope="row">{{ pc(row.piece) }}</th>
+        {% for c in row.cells %}<td style="background:{{ c.color }}">{% if c.rate is not none %}{{ "%.0f"|format(c.rate) }}%{% else %}&ndash;{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <figure>
+      <img src="/docs/figures/success_rate_heatmap.png" alt="Heatmap of success rate for each pair of first and second pieces. O with Z is lowest at 45 percent and any pair containing T is 95 to 100 percent.">
+    </figure>
+  </section>
+
+  <section id="model">
+    <h2>Machine learning: decision tree</h2>
+    <p><strong>Why a decision tree?</strong> The outcome is yes/no, the inputs are categories, and a tree reports which features it used, so I can compare it with the tables above.</p>
+    <p><strong>Setup:</strong> pieces were one-hot encoded, plus one engineered feature, the unordered pair of the first two pieces, added because the heatmap showed pairs matter. I used an 80/20 stratified split and <code>max_depth=5</code>, chosen with 5-fold cross-validation.</p>
+    <div class="cards">
+      <div class="card"><div class="big">{{ "%.1f"|format(m.tree_accuracy * 100) }}%</div>test accuracy (168 held-out sequences)</div>
+      <div class="card"><div class="big">{{ "%.1f"|format(m.majority_baseline * 100) }}%</div>baseline: always guess &ldquo;success&rdquo;</div>
+      <div class="card"><div class="big">{{ "%.1f"|format(m.cv_accuracy * 100) }}%</div>5-fold cross-validated accuracy</div>
+    </div>
+    <figure>
+      <img src="/docs/figures/confusion_matrix.png" alt="Confusion matrix: 8 true failures and 134 true successes predicted correctly; 18 failures predicted as successes and 8 successes predicted as failures.">
+      <figcaption>The tree caught 8 of the 26 real failures.</figcaption>
+    </figure>
+    <figure>
+      <img src="/docs/figures/feature_importance.png" alt="Bar chart of the top 10 decision tree feature importances.">
+    </figure>
+  </section>
+
+  <section id="conclusions">
+    <h2>Conclusions</h2>
+    <div class="qa"><h3>1. What proportion of openers allow a Perfect Clear?</h3>
+      <p>{{ "%.1f"|format(wins / total * 100) }}% ({{ wins }} of {{ total }}). Most orderings work, so failures are the interesting minority.</p></div>
+    <div class="qa"><h3>2. Which pieces and positions are associated with success?</h3>
+      <p>{{ pc('T') }} early is the strongest signal (95&ndash;98% in positions 1&ndash;3), while {{ pc('T') }} in position 4 is the weakest (75%). {{ pc('O') }} and {{ pc('Z') }} in early positions sit near 77%, and {{ pc('J') }} is strong in position 4 (95%). Position matters, not just piece identity.</p></div>
+    <div class="qa"><h3>3. Do certain combinations matter?</h3>
+      <p>Yes, more than single pieces do. {{ pc('O') }} + {{ pc('Z') }} drops to 45% even though each is about 77% alone, while any pair with a {{ pc('T') }} reaches 95&ndash;100%.</p></div>
+    <div class="qa"><h3>4. Can a decision tree predict success from piece order?</h3>
+      <p>Only slightly. Single-piece features never beat the baseline. Adding a pair feature raised cross-validated accuracy to {{ "%.1f"|format(m.cv_accuracy * 100) }}%, but on the single test split it only tied the baseline ({{ "%.1f"|format(m.tree_accuracy * 100) }}%).</p></div>
+
+    <h3>Limitations</h3>
+    <ul>
+      <li>I picked the depth and the pair feature using the same 840 sequences, so the cross-validated gain is probably a bit optimistic.</li>
+      <li>Each first-two-piece pair has only 20 sequences, so those rates are rough.</li>
+      <li>The success labels come from a fixed rule, so a lookup table is always exactly right. The model is a way to study patterns, not a better way to get the answer.</li>
+    </ul>
+    <p><strong>Next steps:</strong> try pair features for other positions, and compare with a random forest.</p>
+  </section>
+
+  <section id="checker" class="checker">
+    <h2>Try it: check an opening</h2>
+    <p>Choose four different pieces and see whether that opening can produce a Perfect Clear. This uses the real labels from the dataset, not the model.</p>
+    <form method="get" action="/#checker">
+      {% for i in range(1, 5) %}
+      <label for="p{{ i }}">Piece {{ i }}</label>
+      <select id="p{{ i }}" name="p{{ i }}">
+        <option value="">&mdash;</option>
+        {% for p in pieces %}<option value="{{ p }}" {% if chosen[i-1] == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+      </select>
+      {% endfor %}
+      <button type="submit">Check</button>
+    </form>
+    {% if error %}<div class="warn" role="alert">{{ error }}</div>{% endif %}
+    {% if result %}
+    <div class="seq" aria-label="Your chosen sequence">
+      {% for p in result.seq %}
+        <div class="slot"><div class="num">Piece {{ loop.index }}</div>{{ shape(p) }}</div>
+      {% endfor %}
+    </div>
+    <div class="{{ 'yes' if result.success else 'no' }}" role="status">
+      <strong>{{ 'This opening CAN produce a Perfect Clear.' if result.success else 'This opening CANNOT produce a Perfect Clear.' }}</strong>
+    </div>
+  {% endif %}
+  </section>
+
+  <section id="tech">
+    <h2>How this site was built</h2>
+    <ul>
+      <li><strong>Python and pandas:</strong> cleaned the data and computed the statistics.</li>
+      <li><strong>scikit-learn:</strong> trained and evaluated the decision tree.</li>
+      <li><strong>matplotlib:</strong> made the charts.</li>
+      <li><strong>Flask and Jinja:</strong> serve this page and run the checker.</li>
+      <li><strong>HTML and CSS:</strong> structure, layout, and the Tetris colours.</li>
+      <li><strong>Docker/Podman and Discovery:</strong> package and host the site.</li>
+    </ul>
+    <p>Sources: <a href="https://swng.github.io/ttpc/">TETRIS Perfect Clear Challenge</a>, <a href="https://harddrop.com/wiki/Perfect_Clear_Opener">Hard Drop: Perfect Clear Opener</a>, <a href="https://tetris.wiki/Random_Generator">Tetris Wiki: Random Generator</a>.</p>
+  </section>
+</main>
+<footer>Brian Tran &middot; CS 2104 Data Science Project</footer>
+</body>
+</html>
