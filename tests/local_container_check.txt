@@ -1,0 +1,7 @@
+CONTAINER ID  IMAGE                          COMMAND               CREATED         STATUS         PORTS                    NAMES
+bef91e5967b2  localhost/my-webserver:latest  python code/app.p...  13 seconds ago  Up 13 seconds  127.0.0.1:29254->80/tcp  web
+HTTP/1.1 200 OK
+Server: Werkzeug/3.1.9 Python/3.12.16
+Date: Tue, 08 Dec 2026 01:13:50 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 19534
